@@ -1,0 +1,446 @@
+# 🤖 Ollama Qwen 2.5 Integration - Complete Guide
+
+## 🎯 What This Does
+
+Connects your **local Ollama Qwen 2.5 14B model** to the Playwright testing framework so the AI can:
+1. **Generate tests** from natural language descriptions
+2. **Analyze failures** by reading artifact JSON
+3. **Fix tests automatically** by modifying selectors/logic
+4. **Re-run tests** until they pass
+
+---
+
+## 📋 Prerequisites
+
+- ✅ Playwright framework installed (already done)
+- ✅ Ollama installed on your machine
+- ✅ Qwen 2.5 14B model pulled
+- ✅ Python 3.7+
+
+---
+
+## 🚀 Setup (5 Minutes)
+
+### Step 1: Install Ollama
+
+**Windows:**
+Download from https://ollama.ai/download/windows
+
+**Mac/Linux:**
+```bash
+curl https://ollama.ai/install.sh | sh
+```
+
+### Step 2: Pull Qwen 2.5 Model
+```bash
+ollama pull qwen2.5:14b
+```
+(This will download ~8GB, may take a few minutes)
+
+### Step 3: Start Ollama Server
+```bash
+ollama serve
+```
+Leave this running in a terminal. It should show:
+```
+Ollama is running on http://localhost:11434
+```
+
+### Step 4: Install Python Dependencies
+```bash
+cd d:\grassfire
+pip install -r requirements.txt
+```
+
+### Step 5: Test Connection
+```bash
+python test_ollama.py
+```
+
+You should see:
+```
+✅ Ollama is running
+✅ qwen2.5:14b model is available
+✅ Model response: Hello from Qwen!...
+🎉 All checks passed! Ollama is ready.
+```
+
+---
+
+## 🎮 Usage
+
+### 1️⃣ Generate Test from Description
+
+```bash
+python ai_bridge.py generate "User logs in with email user@test.com and password test123"
+```
+
+**What happens:**
+- Sends description to Qwen 2.5
+- AI generates complete test file
+- Saves to `/tests` directory
+- Uses proper template structure with markers
+
+**Output:**
+```
+✅ Test generated: tests/user_logs_in_with_email_u.test.ts
+```
+
+### 2️⃣ Run Tests
+
+```bash
+python ai_bridge.py run
+```
+
+**What happens:**
+- Executes `npm test`
+- Runs all tests in `/tests`
+- Generates artifacts in `/artifacts`
+
+### 3️⃣ Auto-Fix Failing Tests
+
+```bash
+python ai_bridge.py autofix
+```
+
+**What happens:**
+1. Runs tests
+2. If test fails, reads artifact JSON
+3. Sends failure context to Qwen 2.5
+4. AI analyzes error and suggests fix
+5. Modifies test file with fix
+6. Re-runs test
+7. Repeats up to 3 times
+
+**Example output:**
+```
+🔄 Attempt 1/3
+❌ Test failed: Login Flow
+🔧 Suggested fix: #submit-btn
+✅ Test modified: tests/login_flow.test.ts
+
+🔄 Attempt 2/3
+✅ All tests passed!
+```
+
+---
+
+## 📝 Complete Workflow Example
+
+```bash
+# Terminal 1: Start Ollama (keep running)
+ollama serve
+
+# Terminal 2: Use the AI bridge
+cd d:\grassfire
+
+# Generate a test
+python ai_bridge.py generate "User searches for 'laptop' and adds first result to cart"
+
+# Run the test (might fail first time)
+python ai_bridge.py run
+
+# Let AI fix it automatically
+python ai_bridge.py autofix
+
+# Done! Test should pass now
+```
+
+---
+
+## 🔧 Advanced Usage
+
+### Use as Python Module
+
+```python
+from ai_bridge import OllamaTestingBridge
+
+# Initialize
+bridge = OllamaTestingBridge(
+    model="qwen2.5:14b",
+    ollama_url="http://localhost:11434"
+)
+
+# Generate test
+test_file = bridge.generate_test(
+    "User registers with email, password, and accepts terms"
+)
+
+# Run tests
+success = bridge.run_tests()
+
+# Auto-fix if needed
+if not success:
+    bridge.auto_fix_loop(max_attempts=3)
+```
+
+### Custom Prompts
+
+Edit `ai_bridge.py` to customize how AI generates tests:
+
+```python
+system_prompt = """Your custom instructions here"""
+```
+
+---
+
+## 🎯 How It Works
+
+### Architecture
+
+```
+User Description
+    ↓
+ai_bridge.py
+    ↓
+Ollama API (localhost:11434)
+    ↓
+Qwen 2.5 14B Model
+    ↓
+Generated Test Code
+    ↓
+Save to /tests/*.test.ts
+    ↓
+npm test (Playwright)
+    ↓
+Artifact JSON (/artifacts/*.json)
+    ↓
+ai_bridge.py reads artifact
+    ↓
+Qwen 2.5 analyzes failure
+    ↓
+Fix applied to test file
+    ↓
+Re-run test
+```
+
+### Test Generation Process
+
+1. **User provides description** in natural language
+2. **AI bridge** loads template from `tests/TEMPLATE.test.ts`
+3. **Sends to Qwen 2.5** with instructions to follow template
+4. **AI generates** complete test with:
+   - Metadata markers
+   - Proper imports
+   - Action wrappers
+   - Explicit selectors
+5. **Saves** to `/tests` directory
+
+### Failure Analysis Process
+
+1. **Test fails** during execution
+2. **Artifact generated** with complete failure context
+3. **AI bridge reads** artifact JSON
+4. **Extracts** error message, selector, DOM snapshot path
+5. **Sends to Qwen 2.5** for analysis
+6. **AI suggests fix** (new selector, timeout, etc.)
+7. **Bridge modifies** test file
+8. **Re-runs** test
+
+---
+
+## 📊 Example Interactions
+
+### Example 1: Simple Login Test
+
+**Input:**
+```bash
+python ai_bridge.py generate "User goes to example.com, clicks login, enters email test@test.com, enters password secret123, clicks submit"
+```
+
+**Generated Test:**
+```typescript
+// === TEST METADATA START ===
+// Test ID: LOGIN_001
+// Generated By: LocalModel
+// === TEST METADATA END ===
+
+import { test } from '../utils/testFixture';
+import { wrappedNavigate, wrappedClick, wrappedFill } from '../utils/actionWrapper';
+
+test('Login Test', async ({ page }) => {
+  // === TEST STEPS START ===
+  await wrappedNavigate(page, 'https://example.com', 'Navigate to Example');
+  await wrappedClick(page, '#login', 'Click Login');
+  await wrappedFill(page, '#email', 'test@test.com', 'Enter Email');
+  await wrappedFill(page, '#password', 'secret123', 'Enter Password');
+  await wrappedClick(page, '#submit', 'Click Submit');
+  // === TEST STEPS END ===
+});
+```
+
+### Example 2: Auto-Fix Scenario
+
+**Test fails with:**
+```json
+{
+  "error": "Timeout waiting for selector '#login-button'",
+  "selector": "#login-button"
+}
+```
+
+**AI analyzes and suggests:**
+```
+#login-btn
+```
+
+**Bridge modifies test:**
+```typescript
+// Before
+await wrappedClick(page, '#login-button', 'Click Login');
+
+// After
+await wrappedClick(page, '#login-btn', 'Click Login');
+```
+
+**Test re-runs and passes ✅**
+
+---
+
+## 🐛 Troubleshooting
+
+### Issue: "Ollama is not running"
+
+**Solution:**
+```bash
+# Start Ollama
+ollama serve
+```
+
+### Issue: "Model not found"
+
+**Solution:**
+```bash
+# Check available models
+ollama list
+
+# Pull Qwen 2.5
+ollama pull qwen2.5:14b
+```
+
+### Issue: "Connection refused"
+
+**Solution:**
+- Check Ollama is running on port 11434
+- Try: `curl http://localhost:11434/api/tags`
+- Restart Ollama: `ollama serve`
+
+### Issue: "Test generation is slow"
+
+**Reason:** Qwen 2.5 14B is a large model
+**Solutions:**
+- Use smaller model: `ollama pull qwen2.5:7b`
+- Update `ai_bridge.py`: `model="qwen2.5:7b"`
+- Or use GPU acceleration if available
+
+### Issue: "Generated test has syntax errors"
+
+**Solution:**
+- AI might need better prompts
+- Edit `ai_bridge.py` system_prompt
+- Add more examples
+- Or manually fix the generated test
+
+---
+
+## ⚙️ Configuration
+
+### Change Model
+
+Edit `ai_bridge.py`:
+```python
+bridge = OllamaTestingBridge(model="qwen2.5:7b")  # Use 7B instead
+```
+
+### Change Ollama URL
+
+If Ollama runs on different port:
+```python
+bridge = OllamaTestingBridge(ollama_url="http://localhost:8080")
+```
+
+### Adjust Auto-Fix Attempts
+
+```python
+bridge.auto_fix_loop(max_attempts=5)  # Try 5 times instead of 3
+```
+
+---
+
+## 📈 Tips for Best Results
+
+### 1. Be Specific in Descriptions
+
+❌ **Bad:** "Test login"
+✅ **Good:** "User navigates to /login, enters email in #email field, enters password in #password field, clicks #submit-btn, and sees #dashboard"
+
+### 2. Include Selectors When Known
+
+"User clicks the submit button with id #submit-btn"
+
+### 3. Describe Expected Outcomes
+
+"After clicking submit, user should see success message 'Login successful'"
+
+### 4. Break Complex Flows into Steps
+
+Instead of one long description, generate multiple tests:
+- Test 1: Login
+- Test 2: Add to cart
+- Test 3: Checkout
+
+---
+
+## 🔗 Integration with Existing Workflow
+
+The AI bridge is **fully compatible** with your existing framework:
+
+- ✅ Uses same action wrappers
+- ✅ Generates same artifact format
+- ✅ Follows same test structure
+- ✅ Works with manual tests
+- ✅ Uses same npm commands
+
+You can mix AI-generated and manually-written tests in the same project.
+
+---
+
+## 📚 Files Added
+
+```
+d:\grassfire\
+├── ai_bridge.py              # Main AI integration script
+├── test_ollama.py            # Connection test script
+├── requirements.txt          # Python dependencies
+└── OLLAMA_SETUP.md          # This file
+```
+
+---
+
+## 🎓 Learning Path
+
+1. ✅ **Setup** - Install Ollama, pull model, test connection
+2. ✅ **Generate** - Create your first AI-generated test
+3. ✅ **Run** - Execute tests and see artifacts
+4. ✅ **Auto-fix** - Let AI fix failing tests
+5. ✅ **Customize** - Adjust prompts and configuration
+6. ✅ **Scale** - Generate multiple tests for your application
+
+---
+
+## 🎉 You're Ready!
+
+Your Ollama Qwen 2.5 model is now integrated with the Playwright testing framework.
+
+**Quick Start:**
+```bash
+# Terminal 1
+ollama serve
+
+# Terminal 2
+python test_ollama.py
+python ai_bridge.py generate "Your test description here"
+python ai_bridge.py autofix
+```
+
+**Happy AI-driven testing!** 🚀
