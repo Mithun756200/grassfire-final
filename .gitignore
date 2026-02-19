@@ -1,0 +1,14 @@
+node_modules/
+dist/
+artifacts/*.json
+artifacts/screenshots/
+artifacts/dom/
+artifacts/failures/
+artifacts/playwright-output/
+logs/*.log
+reports/*.json
+test-results/
+playwright-report/
+.env
+*.log
+.DS_Store

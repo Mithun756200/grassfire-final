@@ -1,0 +1,29 @@
+{
+  "name": "ai-testing-engine",
+  "version": "1.0.0",
+  "description": "AI-driven Playwright testing system with LLM-modifiable test architecture",
+  "main": "runner.ts",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "run": "ts-node runner.ts",
+    "install:browsers": "playwright install chromium",
+    "verify": "ts-node verify-setup.ts",
+    "analyze": "ts-node utils/artifactAnalyzer.ts"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "ai",
+    "automation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0",
+    "ts-node": "^10.9.0"
+  }
+}
